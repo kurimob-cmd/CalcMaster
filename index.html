@@ -18,6 +18,9 @@ body{margin:0;font-family:system-ui,-apple-system,"Hiragino Maru Gothic ProN","H
 .wrap{max-width:520px;margin:0 auto;padding:18px 14px 44px}
 h1{font-size:28px;text-align:center;margin:8px 0 2px}
 .sub{text-align:center;color:var(--muted);font-size:14px}
+.lang-toggle{display:flex;justify-content:flex-end;gap:6px;margin-bottom:2px}
+.lang-btn{padding:6px 14px;font-size:14px;font-weight:700;border:2px solid var(--border);background:var(--surface);color:var(--muted);border-radius:999px;cursor:pointer}
+.lang-btn.on{border-color:var(--accent);background:var(--accent);color:#fff}
 .stars{text-align:center;font-size:19px;margin:10px 0 4px}
 .lbl{font-size:14px;color:var(--muted);margin:16px 0 6px;text-align:center}
 .grades{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -51,12 +54,14 @@ h1{font-size:28px;text-align:center;margin:8px 0 2px}
 <body>
 <div class="wrap">
 
+  <div class="lang-toggle"><button class="lang-btn" data-lang="ja">日本語</button><button class="lang-btn" data-lang="en">EN</button></div>
+
   <!-- スタート画面 -->
   <section class="screen on" id="s-start">
-    <h1>⭐ けいさんマスター ⭐</h1>
-    <div class="sub">CalcMaster ・ けいさん れんしゅう ゲーム</div>
+    <h1 id="appTitle">⭐ けいさんマスター ⭐</h1>
+    <div class="sub" id="appSub">CalcMaster ・ けいさん れんしゅう ゲーム</div>
     <div class="stars" id="totalStars">⭐ 0</div>
-    <div class="lbl">がくねんを えらんでね</div>
+    <div class="lbl" id="gradeLbl">がくねんを えらんでね</div>
     <div class="grades" id="gradeBtns"></div>
     <div class="best" id="bestLine"></div>
     <button class="big-btn" id="startBtn">▶ スタート（10もん）</button>
@@ -187,6 +192,93 @@ function beep(freq, at, dur){
 }
 function sound(ok){ try { if (ok) { beep(880, 0, 0.12); beep(1320, 0.1, 0.18); } else beep(196, 0, 0.25); } catch {} }
 
+// ---------- 言語 (i18n) ----------
+const LS_LANG = "calcmaster.lang";
+const I18N = {
+  ja: {
+    docTitle: "けいさんマスター CalcMaster",
+    title: "⭐ けいさんマスター ⭐",
+    sub: "CalcMaster ・ けいさん れんしゅう ゲーム",
+    chooseGrade: "がくねんを えらんでね",
+    gradeName: g => g + "ねんせい",
+    start: "▶ スタート（10もん）",
+    best: b => "ベスト： " + b.correct + " / " + QUESTIONS + " せいかい ・ " + b.seconds.toFixed(1) + " びょう",
+    bestNone: "ベスト： まだ ないよ。がんばって！",
+    progress: n => "もんだい " + n + "/" + QUESTIONS,
+    sec: v => v + "びょう",
+    combo: n => "🔥 " + n + " れんぞく せいかい！",
+    countLabel: "いくつ あるかな？",
+    correct: "⭕ せいかい！",
+    wrong: a => "❌ ざんねん… こたえは " + a,
+    resultTitle: g => g + "ねんせい の けっか",
+    resultTime: s => "タイム： " + s.toFixed(1) + " びょう",
+    resultStars: (n, total) => "⭐ +" + n + " （ごうけい ⭐" + total + "）",
+    newBest: "🎉 ベスト こうしん！",
+    again: "🔁 もういちど",
+    back: "がくねんを かえる",
+  },
+  en: {
+    docTitle: "Calc Master",
+    title: "⭐ Calc Master ⭐",
+    sub: "CalcMaster ・ Math practice game",
+    chooseGrade: "Choose your grade",
+    gradeName: g => g === 0 ? "Preschool" : "Grade " + g,
+    start: "▶ Start (10 questions)",
+    best: b => "Best: " + b.correct + " / " + QUESTIONS + " correct ・ " + b.seconds.toFixed(1) + " sec",
+    bestNone: "Best: not yet — good luck!",
+    progress: n => "Question " + n + "/" + QUESTIONS,
+    sec: v => v + " sec",
+    combo: n => "🔥 " + n + " in a row!",
+    countLabel: "How many are there?",
+    correct: "⭕ Correct!",
+    wrong: a => "❌ Not quite… the answer is " + a,
+    resultTitle: g => (g === 0 ? "Preschool" : "Grade " + g) + " Results",
+    resultTime: s => "Time: " + s.toFixed(1) + " sec",
+    resultStars: (n, total) => "⭐ +" + n + " (total ⭐" + total + ")",
+    newBest: "🎉 New best!",
+    again: "🔁 Play again",
+    back: "Change grade",
+  },
+};
+let lang = load(LS_LANG, "ja");
+if (lang !== "ja" && lang !== "en") lang = "ja";
+const t = (key, ...args) => { const v = I18N[lang][key]; return typeof v === "function" ? v(...args) : v; };
+let lastResult = null;   // { seconds, isBest } 結果画面の再描画用
+let lastFeedback = null; // true=正解表示中 / false=不正解表示中 / null=未回答
+
+function refreshGameTexts(){
+  if (!current) return;
+  $("hudProgress").textContent = t("progress", qIndex);
+  $("hudTime").textContent = t("sec", ((Date.now() - startAt) / 1000).toFixed(1));
+  $("comboLine").textContent = combo >= 2 ? t("combo", combo) : "";
+  $("qLabel").textContent = current.kind === "count" ? t("countLabel") : "";
+  if (lastFeedback === true) $("feedback").textContent = t("correct");
+  else if (lastFeedback === false) $("feedback").textContent = t("wrong", current.answer);
+}
+function renderResult(){
+  if (!lastResult) return;
+  $("resultTitle").textContent = t("resultTitle", grade);
+  $("resultScore").textContent = correctCount + " / " + QUESTIONS;
+  $("resultTime").textContent = t("resultTime", lastResult.seconds);
+  $("resultStars").textContent = t("resultStars", correctCount, stars);
+  $("resultBest").textContent = lastResult.isBest && correctCount > 0 ? t("newBest") : "";
+}
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.title = t("docTitle");
+  $("appTitle").textContent = t("title");
+  $("appSub").textContent = t("sub");
+  $("gradeLbl").textContent = t("chooseGrade");
+  $("startBtn").textContent = t("start");
+  $("againBtn").textContent = t("again");
+  $("backBtn").textContent = t("back");
+  document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
+  renderStart();
+  if ($("s-game").classList.contains("on")) refreshGameTexts();
+  if ($("s-result").classList.contains("on")) renderResult();
+}
+function setLang(l){ if (l === lang) return; lang = l; save(LS_LANG, l); applyLang(); }
+
 // ---------- 状態 ----------
 const savedGrade = load("calcmaster.grade", 1);
 let grade = (savedGrade === null || savedGrade === undefined || isNaN(Number(savedGrade))) ? 1 : Number(savedGrade);
@@ -203,12 +295,12 @@ function renderStart(){
   for (let g = 0; g <= 6; g++) {
     const b = document.createElement("button");
     b.className = "grade" + (g === grade ? " on" : "");
-    b.textContent = g + "ねんせい";
+    b.textContent = t("gradeName", g);
     b.onclick = () => { grade = g; save("calcmaster.grade", g); renderStart(); };
     $("gradeBtns").appendChild(b);
   }
   const b = best[grade];
-  $("bestLine").textContent = b ? "ベスト： " + b.correct + " / " + QUESTIONS + " せいかい ・ " + b.seconds.toFixed(1) + " びょう" : "ベスト： まだ ないよ。がんばって！";
+  $("bestLine").textContent = b ? t("best", b) : t("bestNone");
 }
 function startGame(){
   try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); } catch {}
@@ -216,19 +308,20 @@ function startGame(){
   startAt = Date.now();
   show("s-game");
   clearInterval(timerId);
-  timerId = setInterval(() => { $("hudTime").textContent = ((Date.now() - startAt) / 1000).toFixed(1) + "びょう"; }, 100);
+  timerId = setInterval(() => { $("hudTime").textContent = t("sec", ((Date.now() - startAt) / 1000).toFixed(1)); }, 100);
   nextQuestion();
 }
 function nextQuestion(){
   locked = false;
+  lastFeedback = null;
   current = GEN[grade]();
   qIndex++;
-  $("hudProgress").textContent = "もんだい " + qIndex + "/" + QUESTIONS;
+  $("hudProgress").textContent = t("progress", qIndex);
   $("progBar").style.width = ((qIndex - 1) / QUESTIONS * 100) + "%";
-  $("comboLine").textContent = combo >= 2 ? "🔥 " + combo + " れんぞく せいかい！" : "";
+  $("comboLine").textContent = combo >= 2 ? t("combo", combo) : "";
   $("qText").textContent = current.text;
   $("qText").classList.toggle("counting", current.kind === "count");
-  $("qLabel").textContent = current.kind === "count" ? "いくつ あるかな？" : "";
+  $("qLabel").textContent = current.kind === "count" ? t("countLabel") : "";
   $("feedback").textContent = "";
   $("choices").innerHTML = "";
   makeChoices(current).forEach(c => {
@@ -247,8 +340,8 @@ function answer(btn, chosen){
     b.disabled = true;
     if (b.textContent === current.answer) b.classList.add("good");
   });
-  if (ok) { correctCount++; combo++; $("feedback").textContent = "⭕ せいかい！"; }
-  else { combo = 0; btn.classList.add("bad"); $("feedback").textContent = "❌ ざんねん… こたえは " + current.answer; }
+  if (ok) { correctCount++; combo++; lastFeedback = true; $("feedback").textContent = t("correct"); }
+  else { combo = 0; lastFeedback = false; btn.classList.add("bad"); $("feedback").textContent = t("wrong", current.answer); }
   sound(ok);
   setTimeout(() => { qIndex >= QUESTIONS ? finish() : nextQuestion(); }, ok ? 550 : 1100);
 }
@@ -260,17 +353,15 @@ function finish(){
   const prev = best[grade];
   const isBest = !prev || correctCount > prev.correct || (correctCount === prev.correct && seconds < prev.seconds);
   if (isBest) { best[grade] = { correct: correctCount, seconds }; save(LS_BEST, best); }
-  $("resultTitle").textContent = grade + "ねんせい の けっか";
-  $("resultScore").textContent = correctCount + " / " + QUESTIONS;
-  $("resultTime").textContent = "タイム： " + seconds.toFixed(1) + " びょう";
-  $("resultStars").textContent = "⭐ +" + correctCount + " （ごうけい ⭐" + stars + "）";
-  $("resultBest").textContent = isBest && correctCount > 0 ? "🎉 ベスト こうしん！" : "";
+  lastResult = { seconds, isBest };
+  renderResult();
   show("s-result");
 }
 $("startBtn").onclick = startGame;
 $("againBtn").onclick = startGame;
 $("backBtn").onclick = () => { renderStart(); show("s-start"); };
-renderStart();
+document.querySelectorAll(".lang-btn").forEach(b => b.onclick = () => setLang(b.dataset.lang));
+applyLang();
 </script>
 </body>
 </html>

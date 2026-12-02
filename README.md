@@ -2,6 +2,8 @@
 
 小学生向けの算数・計算力強化ゲームです。ブラウザだけで動き、サーバは使いません。記録（スターとベスト）はブラウザ内（localStorage）に保存されます。
 
+**アプリはこちら: https://kurimob-cmd.github.io/CalcMaster/** （ソース: [index.html](index.html)）
+
 ## 遊び方
 
 `index.html` をブラウザで開くだけで遊べます。GitHub Pages を有効にすれば、URLからも開けます（記録は開いたブラウザごとに保存されます）。

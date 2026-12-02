@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>けいさんマスター CalcMaster</title>
+<style>
+:root{
+  --bg:#fff7e8; --surface:#ffffff; --text:#33302a; --muted:#8a8172;
+  --border:#f0dfbc; --accent:#ff8c42; --accent2:#4dabf7; --good:#51cf66; --bad:#ff6b6b;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#221d16; --surface:#322b20; --text:#f5eee1; --muted:#b3a78f; --border:#57492f;
+    --accent:#ffa25e; --accent2:#74c0fc; --good:#69db7c; --bad:#ff8787; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:520px;margin:0 auto;padding:18px 14px 44px}
+h1{font-size:28px;text-align:center;margin:8px 0 2px}
+.sub{text-align:center;color:var(--muted);font-size:14px}
+.stars{text-align:center;font-size:19px;margin:10px 0 4px}
+.lbl{font-size:14px;color:var(--muted);margin:16px 0 6px;text-align:center}
+.grades{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grade{padding:14px 0;font-size:18px;font-weight:700;border:2px solid var(--border);background:var(--surface);color:var(--text);border-radius:14px;cursor:pointer}
+.grade.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.best{text-align:center;font-size:14px;color:var(--muted);min-height:20px;margin-top:10px}
+.big-btn{display:block;width:100%;margin-top:16px;padding:16px;font-size:21px;font-weight:800;border:none;border-radius:16px;background:var(--accent);color:#fff;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.big-btn:active{transform:translateY(2px);box-shadow:none}
+.big-btn.blue{background:var(--accent2)}
+.big-btn.ghost{background:var(--surface);color:var(--text);border:2px solid var(--border);box-shadow:none}
+.screen{display:none}.screen.on{display:block}
+.hud{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700;margin-bottom:8px}
+.prog{height:12px;border-radius:6px;background:var(--surface);border:1px solid var(--border);overflow:hidden;margin-bottom:14px}
+.prog i{display:block;height:100%;background:var(--accent2);width:0%;transition:width .3s}
+.combo{text-align:center;font-size:16px;font-weight:800;color:var(--accent);min-height:22px}
+.question{text-align:center;font-size:46px;font-weight:800;letter-spacing:1px;margin:16px 0 20px;font-variant-numeric:tabular-nums}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{padding:20px 0;font-size:27px;font-weight:800;border:2px solid var(--border);background:var(--surface);color:var(--text);border-radius:16px;cursor:pointer;font-variant-numeric:tabular-nums}
+.choice.good{background:var(--good);border-color:var(--good);color:#fff}
+.choice.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.choice:disabled{cursor:default;opacity:.92}
+.feedback{text-align:center;font-size:30px;font-weight:800;min-height:40px;margin-top:12px}
+.result-card{background:var(--surface);border:2px solid var(--border);border-radius:18px;padding:22px 16px;text-align:center}
+.result-score{font-size:44px;font-weight:800;margin:6px 0}
+.result-line{font-size:17px;margin:4px 0}
+.newbest{color:var(--accent);font-weight:800;font-size:18px;min-height:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- スタート画面 -->
+  <section class="screen on" id="s-start">
+    <h1>⭐ けいさんマスター ⭐</h1>
+    <div class="sub">CalcMaster ・ けいさん れんしゅう ゲーム</div>
+    <div class="stars" id="totalStars">⭐ 0</div>
+    <div class="lbl">がくねんを えらんでね</div>
+    <div class="grades" id="gradeBtns"></div>
+    <div class="best" id="bestLine"></div>
+    <button class="big-btn" id="startBtn">▶ スタート（10もん）</button>
+  </section>
+
+  <!-- ゲーム画面 -->
+  <section class="screen" id="s-game">
+    <div class="hud"><span id="hudProgress">もんだい 1/10</span><span id="hudCombo"></span><span id="hudTime">0.0びょう</span></div>
+    <div class="prog"><i id="progBar"></i></div>
+    <div class="combo" id="comboLine"></div>
+    <div class="question" id="qText">3 + 4 = ?</div>
+    <div class="choices" id="choices"></div>
+    <div class="feedback" id="feedback"></div>
+  </section>
+
+  <!-- 結果画面 -->
+  <section class="screen" id="s-result">
+    <div class="result-card">
+      <div style="font-size:19px;font-weight:700" id="resultTitle">けっか</div>
+      <div class="result-score" id="resultScore">10 / 10</div>
+      <div class="result-line" id="resultTime">タイム：0.0 びょう</div>
+      <div class="result-line" id="resultStars">⭐ +0</div>
+      <div class="newbest" id="resultBest"></div>
+    </div>
+    <button class="big-btn" id="againBtn">🔁 もういちど</button>
+    <button class="big-btn ghost" id="backBtn">がくねんを かえる</button>
+  </section>
+</div>
+
+<script>
+"use strict";
+const LS_STARS = "calcmaster.stars.v1";
+const LS_BEST = "calcmaster.best.v1";
+const QUESTIONS = 10;
+
+const $ = id => document.getElementById(id);
+const load = (k, fb) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? fb; } catch { return fb; } };
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const rnd = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
+
+// ---------- 問題生成 ----------
+function intProblem(text, answer){ return { text, answer: String(answer), kind: "int", value: answer }; }
+function decProblem(a, op, b){
+  let v = op === "+" ? a + b : op === "−" ? a - b : op === "×" ? a * b : a / b;
+  v = Math.round(v * 100) / 100;
+  const fmt = x => String(Math.round(x * 100) / 100);
+  return { text: fmt(a) + " " + op + " " + fmt(b) + " = ?", answer: fmt(v), kind: "dec", value: v };
+}
+function fracText(n, d){ const g = gcd(n, d); n /= g; d /= g; return d === 1 ? String(n) : n + "/" + d; }
+function fracProblem(text, n, d){ return { text, answer: fracText(n, d), kind: "frac", num: n, den: d }; }
+
+const GEN = {
+  1(){ const t = pick(["+", "−"]);
+    if (t === "+") { const a = rnd(1, 9), b = rnd(1, Math.min(9, 18 - a)); return intProblem(a + " + " + b + " = ?", a + b); }
+    const a = rnd(2, 10), b = rnd(1, a); return intProblem(a + " − " + b + " = ?", a - b); },
+  2(){ const t = pick(["+", "−", "×", "×"]);
+    if (t === "×") { const a = rnd(2, 9), b = rnd(2, 9); return intProblem(a + " × " + b + " = ?", a * b); }
+    if (t === "+") { const a = rnd(12, 99), b = rnd(8, 89); return intProblem(a + " + " + b + " = ?", a + b); }
+    const a = rnd(21, 99), b = rnd(9, a - 5); return intProblem(a + " − " + b + " = ?", a - b); },
+  3(){ const t = pick(["×", "÷", "+", "−"]);
+    if (t === "×") { const a = rnd(2, 9), b = rnd(12, 99); return intProblem(a + " × " + b + " = ?", a * b); }
+    if (t === "÷") { const b = rnd(2, 9), c = rnd(2, 9); return intProblem((b * c) + " ÷ " + b + " = ?", c); }
+    if (t === "+") { const a = rnd(120, 899), b = rnd(110, 799); return intProblem(a + " + " + b + " = ?", a + b); }
+    const a = rnd(230, 999), b = rnd(110, a - 50); return intProblem(a + " − " + b + " = ?", a - b); },
+  4(){ const t = pick(["÷", "×", "+", "−"]);
+    if (t === "÷") { const b = rnd(3, 9), c = rnd(11, 49); return intProblem((b * c) + " ÷ " + b + " = ?", c); }
+    if (t === "×") { const a = rnd(12, 49), b = rnd(3, 9); return intProblem(a + " × " + b + " = ?", a * b); }
+    if (t === "+") { const a = rnd(1200, 9899), b = rnd(1100, 8799); return intProblem(a + " + " + b + " = ?", a + b); }
+    const a = rnd(2300, 9999), b = rnd(1100, a - 500); return intProblem(a + " − " + b + " = ?", a - b); },
+  5(){ const t = pick(["+", "−", "×", "÷"]);
+    const d1 = () => rnd(11, 99) / 10;
+    if (t === "+" || t === "−") { const a = d1(); let b = d1(); if (t === "−" && b > a) [a, b] = [b, a]; return decProblem(a, t, b); }
+    if (t === "×") return decProblem(d1(), "×", rnd(2, 9));
+    const b = rnd(2, 9), c = rnd(11, 99) / 10; return decProblem(Math.round(c * b * 10) / 10, "÷", b); },
+  6(){ const t = pick(["×", "÷", "+", "−"]);
+    const fr = () => { const d = rnd(2, 9); return [rnd(1, d + 3), d]; };
+    if (t === "×") { const [a, b] = fr(), [c, d] = fr(); return fracProblem(a + "/" + b + " × " + c + "/" + d + " = ?", a * c, b * d); }
+    if (t === "÷") { const [a, b] = fr(), [c, d] = fr(); return fracProblem(a + "/" + b + " ÷ " + c + "/" + d + " = ?", a * d, b * c); }
+    const d = rnd(2, 9), a = rnd(1, 12), c = rnd(1, 12);
+    if (t === "+") return fracProblem(a + "/" + d + " + " + c + "/" + d + " = ?", a + c, d);
+    const hi = Math.max(a, c), lo = Math.min(a, c);
+    return fracProblem(hi + "/" + d + " − " + lo + "/" + d + " = ?", hi - lo, d); },
+};
+
+// ---------- 選択肢 ----------
+function makeChoices(p){
+  const set = new Set([p.answer]);
+  const out = [];
+  const push = s => { if (!set.has(s)) { set.add(s); out.push(s); } };
+  if (p.kind === "int") {
+    const offs = shuffle([1, -1, 2, -2, 10, -10, 3, -3, 5, 20]);
+    for (const o of offs) { if (out.length >= 3) break; const v = p.value + o; if (v >= 0) push(String(v)); }
+    let v = p.value + 4; while (out.length < 3) { push(String(v)); v++; }
+  } else if (p.kind === "dec") {
+    const offs = shuffle([0.1, -0.1, 1, -1, 0.2, -0.2, 10, -10]);
+    for (const o of offs) { if (out.length >= 3) break; const v = Math.round((p.value + o) * 100) / 100; if (v > 0) push(String(v)); }
+    let v = Math.round((p.value + 0.3) * 100) / 100; while (out.length < 3) { push(String(v)); v = Math.round((v + 0.1) * 100) / 100; }
+  } else { // frac
+    const cands = [[p.num + 1, p.den], [p.num - 1, p.den], [p.num, p.den + 1], [p.num + 1, p.den + 1], [p.num + 2, p.den], [p.num, p.den + 2], [p.num + p.den, p.den]];
+    for (const [n, d] of shuffle(cands)) { if (out.length >= 3) break; if (n > 0 && d > 0) push(fracText(n, d)); }
+    let n = p.num + 3; while (out.length < 3) { push(fracText(n, p.den)); n++; }
+  }
+  return shuffle([p.answer, ...out]);
+}
+
+// ---------- 効果音 ----------
+let audioCtx = null;
+function beep(freq, at, dur){
+  if (!audioCtx) return;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.frequency.value = freq; o.type = "sine";
+  g.gain.setValueAtTime(0.15, audioCtx.currentTime + at);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + at + dur);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(audioCtx.currentTime + at); o.stop(audioCtx.currentTime + at + dur);
+}
+function sound(ok){ try { if (ok) { beep(880, 0, 0.12); beep(1320, 0.1, 0.18); } else beep(196, 0, 0.25); } catch {} }
+
+// ---------- 状態 ----------
+let grade = Number(load("calcmaster.grade", 1)) || 1;
+let stars = Number(load(LS_STARS, 0)) || 0;
+let best = load(LS_BEST, {});
+let current = null, qIndex = 0, correctCount = 0, combo = 0, startAt = 0, timerId = null, locked = false;
+
+function show(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+}
+function renderStart(){
+  $("totalStars").textContent = "⭐ " + stars;
+  $("gradeBtns").innerHTML = "";
+  for (let g = 1; g <= 6; g++) {
+    const b = document.createElement("button");
+    b.className = "grade" + (g === grade ? " on" : "");
+    b.textContent = g + "ねんせい";
+    b.onclick = () => { grade = g; save("calcmaster.grade", g); renderStart(); };
+    $("gradeBtns").appendChild(b);
+  }
+  const b = best[grade];
+  $("bestLine").textContent = b ? "ベスト： " + b.correct + " / " + QUESTIONS + " せいかい ・ " + b.seconds.toFixed(1) + " びょう" : "ベスト： まだ ないよ。がんばって！";
+}
+function startGame(){
+  try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); } catch {}
+  qIndex = 0; correctCount = 0; combo = 0;
+  startAt = Date.now();
+  show("s-game");
+  clearInterval(timerId);
+  timerId = setInterval(() => { $("hudTime").textContent = ((Date.now() - startAt) / 1000).toFixed(1) + "びょう"; }, 100);
+  nextQuestion();
+}
+function nextQuestion(){
+  locked = false;
+  current = GEN[grade]();
+  qIndex++;
+  $("hudProgress").textContent = "もんだい " + qIndex + "/" + QUESTIONS;
+  $("progBar").style.width = ((qIndex - 1) / QUESTIONS * 100) + "%";
+  $("comboLine").textContent = combo >= 2 ? "🔥 " + combo + " れんぞく せいかい！" : "";
+  $("qText").textContent = current.text;
+  $("feedback").textContent = "";
+  $("choices").innerHTML = "";
+  makeChoices(current).forEach(c => {
+    const b = document.createElement("button");
+    b.className = "choice";
+    b.textContent = c;
+    b.onclick = () => answer(b, c);
+    $("choices").appendChild(b);
+  });
+}
+function answer(btn, chosen){
+  if (locked) return;
+  locked = true;
+  const ok = chosen === current.answer;
+  $("choices").querySelectorAll(".choice").forEach(b => {
+    b.disabled = true;
+    if (b.textContent === current.answer) b.classList.add("good");
+  });
+  if (ok) { correctCount++; combo++; $("feedback").textContent = "⭕ せいかい！"; }
+  else { combo = 0; btn.classList.add("bad"); $("feedback").textContent = "❌ ざんねん… こたえは " + current.answer; }
+  sound(ok);
+  setTimeout(() => { qIndex >= QUESTIONS ? finish() : nextQuestion(); }, ok ? 550 : 1100);
+}
+function finish(){
+  clearInterval(timerId);
+  const seconds = (Date.now() - startAt) / 1000;
+  stars += correctCount;
+  save(LS_STARS, stars);
+  const prev = best[grade];
+  const isBest = !prev || correctCount > prev.correct || (correctCount === prev.correct && seconds < prev.seconds);
+  if (isBest) { best[grade] = { correct: correctCount, seconds }; save(LS_BEST, best); }
+  $("resultTitle").textContent = grade + "ねんせい の けっか";
+  $("resultScore").textContent = correctCount + " / " + QUESTIONS;
+  $("resultTime").textContent = "タイム： " + seconds.toFixed(1) + " びょう";
+  $("resultStars").textContent = "⭐ +" + correctCount + " （ごうけい ⭐" + stars + "）";
+  $("resultBest").textContent = isBest && correctCount > 0 ? "🎉 ベスト こうしん！" : "";
+  show("s-result");
+}
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("backBtn").onclick = () => { renderStart(); show("s-start"); };
+renderStart();
+</script>
+</body>
+</html>

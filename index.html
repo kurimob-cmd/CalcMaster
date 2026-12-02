@@ -33,7 +33,9 @@ h1{font-size:28px;text-align:center;margin:8px 0 2px}
 .prog{height:12px;border-radius:6px;background:var(--surface);border:1px solid var(--border);overflow:hidden;margin-bottom:14px}
 .prog i{display:block;height:100%;background:var(--accent2);width:0%;transition:width .3s}
 .combo{text-align:center;font-size:16px;font-weight:800;color:var(--accent);min-height:22px}
+.q-label{text-align:center;font-size:16px;color:var(--muted);min-height:20px}
 .question{text-align:center;font-size:46px;font-weight:800;letter-spacing:1px;margin:16px 0 20px;font-variant-numeric:tabular-nums}
+.question.counting{font-size:36px;letter-spacing:4px;line-height:1.5}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .choice{padding:20px 0;font-size:27px;font-weight:800;border:2px solid var(--border);background:var(--surface);color:var(--text);border-radius:16px;cursor:pointer;font-variant-numeric:tabular-nums}
 .choice.good{background:var(--good);border-color:var(--good);color:#fff}
@@ -65,6 +67,7 @@ h1{font-size:28px;text-align:center;margin:8px 0 2px}
     <div class="hud"><span id="hudProgress">もんだい 1/10</span><span id="hudCombo"></span><span id="hudTime">0.0びょう</span></div>
     <div class="prog"><i id="progBar"></i></div>
     <div class="combo" id="comboLine"></div>
+    <div class="q-label" id="qLabel"></div>
     <div class="question" id="qText">3 + 4 = ?</div>
     <div class="choices" id="choices"></div>
     <div class="feedback" id="feedback"></div>
@@ -110,9 +113,13 @@ function fracText(n, d){ const g = gcd(n, d); n /= g; d /= g; return d === 1 ? S
 function fracProblem(text, n, d){ return { text, answer: fracText(n, d), kind: "frac", num: n, den: d }; }
 
 const GEN = {
+  0(){ const emoji = pick(["🍓","🍎","🍌","🍊","🍇","🌷","🐶","🐱","🚗","⭐"]);
+    const n = rnd(1, 10);
+    return { text: Array(n).fill(emoji).join(" "), answer: String(n), kind: "count", value: n }; },
   1(){ const t = pick(["+", "−"]);
     if (t === "+") { const a = rnd(1, 9), b = rnd(1, Math.min(9, 18 - a)); return intProblem(a + " + " + b + " = ?", a + b); }
-    const a = rnd(2, 10), b = rnd(1, a); return intProblem(a + " − " + b + " = ?", a - b); },
+    if (Math.random() < 0.5) { const a = rnd(2, 10), b = rnd(1, a); return intProblem(a + " − " + b + " = ?", a - b); }
+    const m = rnd(11, 18), b = rnd((m % 10) + 1, 9); return intProblem(m + " − " + b + " = ?", m - b); }, // 繰り下がり
   2(){ const t = pick(["+", "−", "×", "×"]);
     if (t === "×") { const a = rnd(2, 9), b = rnd(2, 9); return intProblem(a + " × " + b + " = ?", a * b); }
     if (t === "+") { const a = rnd(12, 99), b = rnd(8, 89); return intProblem(a + " + " + b + " = ?", a + b); }
@@ -147,7 +154,11 @@ function makeChoices(p){
   const set = new Set([p.answer]);
   const out = [];
   const push = s => { if (!set.has(s)) { set.add(s); out.push(s); } };
-  if (p.kind === "int") {
+  if (p.kind === "count") {
+    const offs = shuffle([1, -1, 2, -2, 3, -3, 4]);
+    for (const o of offs) { if (out.length >= 3) break; const v = p.value + o; if (v >= 1 && v <= 10) push(String(v)); }
+    let v = 1; while (out.length < 3) { if (v !== p.value) push(String(v)); v++; }
+  } else if (p.kind === "int") {
     const offs = shuffle([1, -1, 2, -2, 10, -10, 3, -3, 5, 20]);
     for (const o of offs) { if (out.length >= 3) break; const v = p.value + o; if (v >= 0) push(String(v)); }
     let v = p.value + 4; while (out.length < 3) { push(String(v)); v++; }
@@ -177,7 +188,8 @@ function beep(freq, at, dur){
 function sound(ok){ try { if (ok) { beep(880, 0, 0.12); beep(1320, 0.1, 0.18); } else beep(196, 0, 0.25); } catch {} }
 
 // ---------- 状態 ----------
-let grade = Number(load("calcmaster.grade", 1)) || 1;
+const savedGrade = load("calcmaster.grade", 1);
+let grade = (savedGrade === null || savedGrade === undefined || isNaN(Number(savedGrade))) ? 1 : Number(savedGrade);
 let stars = Number(load(LS_STARS, 0)) || 0;
 let best = load(LS_BEST, {});
 let current = null, qIndex = 0, correctCount = 0, combo = 0, startAt = 0, timerId = null, locked = false;
@@ -188,7 +200,7 @@ function show(id){
 function renderStart(){
   $("totalStars").textContent = "⭐ " + stars;
   $("gradeBtns").innerHTML = "";
-  for (let g = 1; g <= 6; g++) {
+  for (let g = 0; g <= 6; g++) {
     const b = document.createElement("button");
     b.className = "grade" + (g === grade ? " on" : "");
     b.textContent = g + "ねんせい";
@@ -215,6 +227,8 @@ function nextQuestion(){
   $("progBar").style.width = ((qIndex - 1) / QUESTIONS * 100) + "%";
   $("comboLine").textContent = combo >= 2 ? "🔥 " + combo + " れんぞく せいかい！" : "";
   $("qText").textContent = current.text;
+  $("qText").classList.toggle("counting", current.kind === "count");
+  $("qLabel").textContent = current.kind === "count" ? "いくつ あるかな？" : "";
   $("feedback").textContent = "";
   $("choices").innerHTML = "";
   makeChoices(current).forEach(c => {

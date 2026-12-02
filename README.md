@@ -1,8 +1,12 @@
+[日本語](README.md) | [English](README.en.md)
+
 # CalcMaster（けいさんマスター）
 
 小学生向けの算数・計算力強化ゲームです。ブラウザだけで動き、サーバは使いません。記録（スターとベスト）はブラウザ内（localStorage）に保存されます。
 
 **アプリはこちら: https://kurimob-cmd.github.io/CalcMaster/** （ソース: [index.html](index.html)）
+
+画面右上のボタンで 日本語 / English を切り替えられます（選んだ言語はブラウザに保存されます）。
 
 ## 遊び方
 

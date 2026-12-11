@@ -44,6 +44,12 @@ h1{font-size:28px;text-align:center;margin:8px 0 2px}
 .q-label{text-align:center;font-size:16px;color:var(--muted);min-height:20px}
 .question{text-align:center;font-size:46px;font-weight:800;letter-spacing:1px;margin:16px 0 20px;font-variant-numeric:tabular-nums}
 .question.counting{font-size:36px;letter-spacing:4px;line-height:1.5}
+.question.word{font-size:23px;font-weight:700;letter-spacing:0;line-height:1.7;text-align:left;background:var(--surface);border:2px solid var(--border);border-radius:16px;padding:16px 18px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mode{padding:14px 0;font-size:18px;font-weight:700;border:2px solid var(--border);background:var(--surface);color:var(--text);border-radius:14px;cursor:pointer}
+.mode.on{border-color:var(--accent2);background:var(--accent2);color:#fff}
+.mode:disabled{opacity:.4;cursor:default}
+.explain{text-align:center;font-size:18px;font-weight:700;color:var(--accent2);min-height:26px;margin-top:2px}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .choice{padding:20px 0;font-size:27px;font-weight:800;border:2px solid var(--border);background:var(--surface);color:var(--text);border-radius:16px;cursor:pointer;font-variant-numeric:tabular-nums}
 .choice.good{background:var(--good);border-color:var(--good);color:#fff}
@@ -68,6 +74,11 @@ h1{font-size:28px;text-align:center;margin:8px 0 2px}
     <div class="stars" id="totalStars">⭐ 0</div>
     <div class="lbl" id="gradeLbl">がくねんを えらんでね</div>
     <div class="grades" id="gradeBtns"></div>
+    <div class="lbl" id="modeLbl">もんだいの しゅるい</div>
+    <div class="modes" id="modeBtns">
+      <button class="mode" data-mode="calc" id="modeCalc">🧮 けいさん</button>
+      <button class="mode" data-mode="word" id="modeWord">📖 ぶんしょうだい</button>
+    </div>
     <div class="best" id="bestLine"></div>
     <button class="big-btn" id="startBtn">▶ スタート（10もん）</button>
   </section>
@@ -81,6 +92,7 @@ h1{font-size:28px;text-align:center;margin:8px 0 2px}
     <div class="question" id="qText">3 + 4 = ?</div>
     <div class="choices" id="choices"></div>
     <div class="feedback" id="feedback"></div>
+    <div class="explain" id="explain"></div>
   </section>
 
   <!-- 結果画面 -->
@@ -159,9 +171,190 @@ const GEN = {
     return fracProblem(hi + "/" + d + " − " + lo + "/" + d + " = ?", hi - lo, d); },
 };
 
+// ---------- 文章題生成 ----------
+const NAMES_JA = ["ゆい","そら","はな","れん","あおい","かいと","みお","はると"];
+const NAMES_EN = ["Mia","Leo","Emma","Noah","Ava","Liam","Sofia","Lucas"];
+const ITEMS = [
+  {ja:"りんご", counter:"こ", en:"apples"}, {ja:"あめ", counter:"こ", en:"candies"},
+  {ja:"えんぴつ", counter:"本", en:"pencils"}, {ja:"シール", counter:"まい", en:"stickers"},
+  {ja:"みかん", counter:"こ", en:"oranges"}, {ja:"ボール", counter:"こ", en:"balls"},
+  {ja:"クッキー", counter:"まい", en:"cookies"}, {ja:"カード", counter:"まい", en:"cards"},
+];
+function wp(ja, en, answer, exJa, exEn, distractors, kind, value){
+  return { text: ja, textJa: ja, textEn: en, answer: String(answer),
+    explainJa: exJa, explainEn: exEn, distractors: (distractors||[]).map(String),
+    kind: kind || "int", value: value !== undefined ? value : Number(answer), word: true };
+}
+const fmtN = x => String(Math.round(x * 100) / 100);
+const WORDGEN = {
+  1(){
+    const n1 = pick(NAMES_JA), n2 = pick(NAMES_JA.filter(n => n !== n1));
+    const e1 = pick(NAMES_EN), e2 = pick(NAMES_EN.filter(n => n !== e1));
+    const it = pick(ITEMS), t = pick(["add","left","diff"]);
+    if (t === "add") { const a = rnd(2,9), b = rnd(2,9);
+      return wp(`${n1}さんは ${it.ja}を ${a}${it.counter}、${n2}さんは ${b}${it.counter} もっています。あわせて 何${it.counter}ですか。`,
+        `${e1} has ${a} ${it.en} and ${e2} has ${b}. How many ${it.en} do they have in all?`,
+        a+b, `${a} + ${b} = ${a+b}`, `${a} + ${b} = ${a+b}`, [Math.abs(a-b), a+b+1, a+b-1, a*b]); }
+    if (t === "left") { const a = rnd(6,18), b = rnd(2,a-2);
+      return wp(`${it.ja}が ${a}${it.counter} あります。${n1}さんが ${b}${it.counter} たべました。のこりは 何${it.counter}ですか。`,
+        `There are ${a} ${it.en}. ${e1} eats ${b}. How many are left?`,
+        a-b, `${a} − ${b} = ${a-b}`, `${a} − ${b} = ${a-b}`, [a+b, a-b+1, a-b-1, b]); }
+    const a = rnd(6,15); let b = rnd(2,14); if (b === a) b++;
+    const hi = Math.max(a,b), lo = Math.min(a,b);
+    return wp(`${n1}さんは ${it.ja}を ${a}${it.counter}、${n2}さんは ${b}${it.counter} もっています。ちがいは 何${it.counter}ですか。`,
+      `${e1} has ${a} ${it.en} and ${e2} has ${b}. What is the difference?`,
+      hi-lo, `${hi} − ${lo} = ${hi-lo}`, `${hi} − ${lo} = ${hi-lo}`, [a+b, hi-lo+1, hi-lo-1, hi]); },
+  2(){
+    const n1 = pick(NAMES_JA), e1 = pick(NAMES_EN), it = pick(ITEMS), t = pick(["mul","mul","len","cap"]);
+    if (t === "mul") { const a = rnd(2,9), b = rnd(2,9);
+      return wp(`${it.ja}が 1ふくろに ${a}${it.counter}ずつ 入っています。${b}ふくろでは 何${it.counter}ですか。`,
+        `Each bag has ${a} ${it.en}. How many ${it.en} are in ${b} bags?`,
+        a*b, `${a} × ${b} = ${a*b}`, `${a} × ${b} = ${a*b}`, [a+b, a*b+a, a*b-a, a*b+1]); }
+    if (t === "len") { const a = rnd(2,9), b = rnd(11,89);
+      return wp(`リボンが ${a}m ${b}cm あります。何cmですか。`,
+        `A ribbon is ${a} m ${b} cm long. How many cm is that?`,
+        a*100+b, `${a}m = ${a*100}cm、${a*100} + ${b} = ${a*100+b}cm`, `${a} m = ${a*100} cm, ${a*100} + ${b} = ${a*100+b} cm`,
+        [a*10+b, a*100-b, a+b, a*100+b+10]); }
+    const a = rnd(2,9), b = rnd(1,9);
+    return wp(`ジュースが ${a}L ${b}dL あります。何dLですか。`,
+      `There is ${a} L ${b} dL of juice. How many dL is that?`,
+      a*10+b, `${a}L = ${a*10}dL、${a*10} + ${b} = ${a*10+b}dL`, `${a} L = ${a*10} dL, ${a*10} + ${b} = ${a*10+b} dL`,
+      [a*100+b, a+b, a*10-b, a*10+b+10]); },
+  3(){
+    const n1 = pick(NAMES_JA), e1 = pick(NAMES_EN), it = pick(ITEMS), t = pick(["div","rem","weight","time"]);
+    if (t === "div") { const b = rnd(2,9), c = rnd(2,9);
+      return wp(`${it.ja}が ${b*c}${it.counter} あります。${b}人で 同じ数ずつ 分けると、1人 何${it.counter}ですか。`,
+        `There are ${b*c} ${it.en}. If ${b} children share them equally, how many does each child get?`,
+        c, `${b*c} ÷ ${b} = ${c}`, `${b*c} ÷ ${b} = ${c}`, [c+1, c-1, b, b*c-b]); }
+    if (t === "rem") { const b = rnd(3,9), c = rnd(2,9), r = rnd(1,b-1), a = b*c+r;
+      const ans = `${c}あまり${r}`, ansEn = `${c} r ${r}`;
+      return { text:`${it.ja}が ${a}${it.counter} あります。${b}${it.counter}ずつ ふくろに 入れると、何ふくろできて 何${it.counter} あまりますか。`,
+        textJa:`${it.ja}が ${a}${it.counter} あります。${b}${it.counter}ずつ ふくろに 入れると、何ふくろできて 何${it.counter} あまりますか。`,
+        textEn:`There are ${a} ${it.en}. Putting ${b} in each bag, how many bags are made and how many are left over? (answer: bags r left)`,
+        answer: (typeof lang !== "undefined" && lang === "en") ? ansEn : ans, answerEn: ansEn,
+        explainJa:`${a} ÷ ${b} = ${c} あまり ${r}`, explainEn:`${a} ÷ ${b} = ${c} remainder ${r}`,
+        distractors: (typeof lang !== "undefined" && lang === "en") ? [`${c+1} r ${r}`, `${c} r ${r+1}`, `${r} r ${c}`, `${c} r ${b-r}`] : [`${c+1}あまり${r}`, `${c}あまり${r+1}`, `${r}あまり${c}`, `${c}あまり${b-r}`],
+        distractorsEn:[`${c+1} r ${r}`, `${c} r ${r+1}`, `${r} r ${c}`, `${c} r ${b-r}`],
+        kind:"rem", value:c, word:true }; }
+    if (t === "weight") { const a = rnd(2,9), b = rnd(100,900);
+      return wp(`にもつの 重さは ${a}kg ${b}g です。何gですか。`,
+        `A parcel weighs ${a} kg ${b} g. How many grams is that?`,
+        a*1000+b, `${a}kg = ${a*1000}g、${a*1000} + ${b} = ${a*1000+b}g`, `${a} kg = ${a*1000} g, ${a*1000} + ${b} = ${a*1000+b} g`,
+        [a*100+b, a*1000-b, a+b, a*1000+b+100]); }
+    const a = rnd(2,5), b = rnd(5,55);
+    return wp(`${n1}さんは ${a}時間 ${b}分 べんきょうしました。何分ですか。`,
+      `${e1} studied for ${a} hours ${b} minutes. How many minutes is that?`,
+      a*60+b, `${a}時間 = ${a*60}分、${a*60} + ${b} = ${a*60+b}分`, `${a} hours = ${a*60} minutes, ${a*60} + ${b} = ${a*60+b} minutes`,
+      [a*100+b, a*60-b, a+b, a*60+b+10]); },
+  4(){
+    const t = pick(["big","area","round","div2"]);
+    if (t === "big") { const a = rnd(120,480), b = rnd(110,390);
+      if (Math.random() < 0.5) return wp(`ある町の 人口は ${a}万人、となりの町は ${b}万人です。あわせて 何万人ですか。`,
+        `One town has ${a} ten-thousand people and the next town has ${b} ten-thousand. How many ten-thousand people in all?`,
+        a+b, `${a} + ${b} = ${a+b}（万人）`, `${a} + ${b} = ${a+b} (ten-thousand)`, [Math.abs(a-b), a+b+10, a+b-10, a+b+100]);
+      const hi = Math.max(a,b), lo = Math.min(a,b);
+      return wp(`ある町の 人口は ${hi}万人、となりの町は ${lo}万人です。ちがいは 何万人ですか。`,
+        `One town has ${hi} ten-thousand people and the next town has ${lo} ten-thousand. What is the difference?`,
+        hi-lo, `${hi} − ${lo} = ${hi-lo}（万人）`, `${hi} − ${lo} = ${hi-lo} (ten-thousand)`, [hi+lo, hi-lo+10, hi-lo-10, hi-lo+1]); }
+    if (t === "area") { const a = rnd(4,19), b = rnd(3,15);
+      return wp(`たて ${a}cm、よこ ${b}cm の 長方形の 面積は 何cm²ですか。`,
+        `A rectangle is ${a} cm tall and ${b} cm wide. What is its area in cm²?`,
+        a*b, `${a} × ${b} = ${a*b}cm²`, `${a} × ${b} = ${a*b} cm²`, [(a+b)*2, a+b, a*b+a, a*b-b]); }
+    if (t === "round") { const unit = pick([100,1000]); let a = rnd(1200,98700);
+      if (a % unit === 0) a += rnd(1,unit-1);
+      const ans = Math.round(a/unit)*unit;
+      return wp(`${a} を 四捨五入して、${unit}の位までの がい数にすると いくつですか。`,
+        `Round ${a} to the nearest ${unit}. What do you get?`,
+        ans, `${a} → ${ans}`, `${a} → ${ans}`,
+        [Math.floor(a/unit)*unit, Math.ceil(a/unit)*unit, ans+unit, ans-unit].filter(v=>v!==ans&&v>0)); }
+    const b = rnd(12,19), c = rnd(11,49), a = b*c;
+    return wp(`${a}この あめを ${b}人で 同じ数ずつ 分けると、1人 何こですか。`,
+      `${a} candies are shared equally among ${b} children. How many does each child get?`,
+      c, `${a} ÷ ${b} = ${c}`, `${a} ÷ ${b} = ${c}`, [c+1, c-1, c+10, c-10]); },
+  5(){
+    const t = pick(["dec","frac","percent","speed","avg"]);
+    if (t === "dec") { const a = rnd(11,89)/10, b = rnd(2,9);
+      if (Math.random() < 0.5) { const v = Math.round(a*b*10)/10;
+        return wp(`1mの 重さが ${fmtN(a)}kg の ぼうがあります。${b}mでは 何kgですか。`,
+          `A rod weighs ${fmtN(a)} kg per meter. How many kg do ${b} meters weigh?`,
+          fmtN(v), `${fmtN(a)} × ${b} = ${fmtN(v)}kg`, `${fmtN(a)} × ${b} = ${fmtN(v)} kg`,
+          [fmtN(a+b), fmtN(v+1), fmtN(Math.abs(v-1)), fmtN(a*b*10)], "dec", v); }
+      const v = Math.round(a*10)/10;
+      return wp(`${fmtN(Math.round(a*b*10)/10)}L の ジュースを ${b}人で 同じ量ずつ 分けると、1人 何Lですか。`,
+        `${fmtN(Math.round(a*b*10)/10)} L of juice is shared equally among ${b} children. How many liters does each child get?`,
+        fmtN(v), `${fmtN(Math.round(a*b*10)/10)} ÷ ${b} = ${fmtN(v)}L`, `${fmtN(Math.round(a*b*10)/10)} ÷ ${b} = ${fmtN(v)} L`,
+        [fmtN(v+0.1), fmtN(Math.abs(v-0.1)), fmtN(v+1), fmtN(Math.round(a*b*10)/10-b)], "dec", v); }
+    if (t === "frac") { const d = pick([2,3,4,5,6,8,10]), n = rnd(1,d-1), unit = rnd(2,12), a = d*unit;
+      return wp(`${a}この ${n}/${d} は 何こですか。`,
+        `What is ${n}/${d} of ${a}?`,
+        unit*n, `${a} ÷ ${d} × ${n} = ${unit*n}`, `${a} ÷ ${d} × ${n} = ${unit*n}`,
+        [unit, a-unit*n, unit*n+d, unit*(n+1)]); }
+    if (t === "percent") { const base = pick([200,300,400,500,600,800,1000]), pct = pick([10,20,25,30,40,50,60,75,80]);
+      const v = base*pct/100;
+      return wp(`${base}円の ${pct}% は 何円ですか。`,
+        `What is ${pct}% of ${base} yen?`,
+        v, `${base} × ${pct}/100 = ${v}円`, `${base} × ${pct}/100 = ${v} yen`,
+        [base-v, v+base/10, Math.abs(v-base/10), pct]); }
+    if (t === "speed") { const v = pick([40,50,60,80]), h = rnd(2,5), d = v*h;
+      return wp(`時速 ${v}kmの 車が ${h}時間 走ると、何km 進みますか。`,
+        `A car travels at ${v} km/h for ${h} hours. How many km does it go?`,
+        d, `${v} × ${h} = ${d}km`, `${v} × ${h} = ${d} km`, [v+h, d+v, d-v, d/10]); }
+    const n = rnd(3,5), vals = Array.from({length:n}, () => rnd(4,20));
+    const avg = rnd(6,16); vals[0] += avg*n - vals.reduce((x,y)=>x+y,0);
+    if (vals[0] <= 0 || vals[0] > 20) return WORDGEN[5]();
+    const sum = avg*n;
+    return wp(`テストの 点数が ${vals.join("、")}点でした。平均は 何点ですか。`,
+      `Test scores were ${vals.join(", ")}. What is the average?`,
+      avg, `合計 ${sum} ÷ ${n} = ${avg}点`, `Total ${sum} ÷ ${n} = ${avg}`,
+      [sum, avg+1, avg-1, Math.max(...vals)]); },
+  6(){
+    const t = pick(["ratio","prop","speed","percent"]);
+    if (t === "ratio") { const a = rnd(2,7); let b = rnd(2,7); if (b===a) b++;
+      const unit = rnd(100,900), total = (a+b)*unit, ans = a*unit;
+      return wp(`${total}円を ${a} : ${b} の比で 分けます。${a}の方の 金額は 何円ですか。`,
+        `${total} yen is split in the ratio ${a} : ${b}. How many yen is the ${a} part?`,
+        ans, `${total} ÷ ${a+b} × ${a} = ${ans}円`, `${total} ÷ ${a+b} × ${a} = ${ans} yen`,
+        [b*unit, total-ans===ans?ans+unit:total-ans, ans+unit, Math.abs(ans-unit)]); }
+    if (t === "prop") { const per = rnd(3,15), a = rnd(2,9), b = rnd(10,30);
+      return wp(`${a}こで ${per*a}円の あめがあります。${b}こでは 何円ですか。`,
+        `${a} candies cost ${per*a} yen. How much do ${b} candies cost?`,
+        per*b, `1こ ${per}円、${per} × ${b} = ${per*b}円`, `One candy is ${per} yen, ${per} × ${b} = ${per*b} yen`,
+        [per*a+b, per*b+per, per*b-per, per*(b-a)]); }
+    if (t === "speed") { const v = pick([30,40,50,60,80]), h = pick([1.5,2,2.5,3,4]), d = v*h;
+      if (Math.random() < 0.5) return wp(`${d}kmの 道のりを 時速 ${v}kmで 進むと、何時間 かかりますか。`,
+        `How many hours does it take to travel ${d} km at ${v} km/h?`,
+        fmtN(h), `${d} ÷ ${v} = ${fmtN(h)}時間`, `${d} ÷ ${v} = ${fmtN(h)} hours`,
+        [fmtN(h+1), fmtN(Math.abs(h-1)), fmtN(h+0.5), fmtN(d/v*10)], "dec", h);
+      return wp(`${d}kmの 道のりを ${fmtN(h)}時間で 進みました。時速は 何kmですか。`,
+        `A trip of ${d} km took ${fmtN(h)} hours. What was the speed in km/h?`,
+        v, `${d} ÷ ${fmtN(h)} = ${v}km（時速）`, `${d} ÷ ${fmtN(h)} = ${v} km/h`,
+        [v+10, v-10, d, fmtN(h*10)]); }
+    const base = pick([400,500,800,1000,1200,1500,2000]), pct = pick([10,20,25,30,40,50]);
+    if (Math.random() < 0.5) { const v = base*(100-pct)/100;
+      return wp(`${base}円の 商品が ${pct}%引きです。何円で 買えますか。`,
+        `An item costs ${base} yen with ${pct}% off. How much do you pay?`,
+        v, `${base} × ${(100-pct)/100} = ${v}円`, `${base} × ${(100-pct)/100} = ${v} yen`,
+        [base*pct/100, base+v===v?v+100:base-Math.abs(base-v)+0, v+100, Math.abs(v-100)]); }
+    const v = base*(100+pct)/100;
+    return wp(`去年 ${base}人だった 来場者が、今年は ${pct}% 増えました。今年は 何人ですか。`,
+      `Visitors were ${base} last year and increased by ${pct}% this year. How many visitors this year?`,
+      v, `${base} × ${(100+pct)/100} = ${v}人`, `${base} × ${(100+pct)/100} = ${v}`,
+      [base*pct/100, base, v+100, Math.abs(v-100)]); },
+};
+
 // ---------- 選択肢 ----------
 function makeChoices(p){
   const set = new Set([p.answer]);
+  if (p.distractors && p.distractors.length) {
+    const out = [];
+    for (const d of shuffle(p.distractors)) {
+      if (out.length >= 3) break;
+      if (d !== p.answer && !set.has(d)) { set.add(d); out.push(d); }
+    }
+    let k = 1;
+    while (out.length < 3) { const v = String((Number(p.value) || 0) + k); if (!set.has(v)) { set.add(v); out.push(v); } k++; }
+    return shuffle([p.answer, ...out]);
+  }
   const out = [];
   const push = s => { if (!set.has(s)) { set.add(s); out.push(s); } };
   if (p.kind === "count") {
@@ -235,6 +428,10 @@ const I18N = {
     title: "⭐ けいさんマスター ⭐",
     sub: "CalcMaster ・ けいさん れんしゅう ゲーム",
     chooseGrade: "がくねんを えらんでね",
+    chooseMode: "もんだいの しゅるい",
+    modeCalc: "🧮 けいさん",
+    modeWord: "📖 ぶんしょうだい",
+    wordLabel: "ぶんしょうだい",
     gradeName: g => g + "ねんせい",
     start: "▶ スタート（10もん）",
     best: b => "ベスト： " + b.correct + " / " + QUESTIONS + " せいかい ・ " + b.seconds.toFixed(1) + " びょう",
@@ -257,6 +454,10 @@ const I18N = {
     title: "⭐ Calc Master ⭐",
     sub: "CalcMaster ・ Math practice game",
     chooseGrade: "Choose your grade",
+    chooseMode: "Question type",
+    modeCalc: "🧮 Calculation",
+    modeWord: "📖 Word problems",
+    wordLabel: "Word problem",
     gradeName: g => g === 0 ? "Preschool" : "Grade " + g,
     start: "▶ Start (10 questions)",
     best: b => "Best: " + b.correct + " / " + QUESTIONS + " correct ・ " + b.seconds.toFixed(1) + " sec",
@@ -286,9 +487,11 @@ function refreshGameTexts(){
   $("hudProgress").textContent = t("progress", qIndex);
   $("hudTime").textContent = t("sec", ((Date.now() - startAt) / 1000).toFixed(1));
   $("comboLine").textContent = combo >= 2 ? t("combo", combo) : "";
-  $("qLabel").textContent = current.kind === "count" ? t("countLabel") : "";
+  $("qLabel").textContent = current.kind === "count" ? t("countLabel") : current.word ? t("wordLabel") : "";
+  if (current.word) $("qText").textContent = lang === "en" ? current.textEn : current.textJa;
   if (lastFeedback === true) $("feedback").textContent = t("correct");
   else if (lastFeedback === false) $("feedback").textContent = t("wrong", current.answer);
+  if (current.word && lastFeedback !== null) $("explain").textContent = "💡 " + (lang === "en" ? current.explainEn : current.explainJa);
 }
 function renderResult(){
   if (!lastResult) return;
@@ -316,6 +519,9 @@ function setLang(l){ if (l === lang) return; lang = l; save(LS_LANG, l); applyLa
 
 // ---------- 状態 ----------
 const savedGrade = load("calcmaster.grade", 1);
+let mode = load("calcmaster.mode.v1", "calc");
+if (mode !== "word") mode = "calc";
+const bestKey = () => mode === "word" && grade > 0 ? grade + "w" : String(grade);
 let grade = (savedGrade === null || savedGrade === undefined || isNaN(Number(savedGrade))) ? 1 : Number(savedGrade);
 let stars = Number(load(LS_STARS, 0)) || 0;
 let best = load(LS_BEST, {});
@@ -334,7 +540,14 @@ function renderStart(){
     b.onclick = () => { grade = g; save("calcmaster.grade", g); renderStart(); };
     $("gradeBtns").appendChild(b);
   }
-  const b = best[grade];
+  if (grade === 0 && mode === "word") { mode = "calc"; save("calcmaster.mode.v1", mode); }
+  $("modeLbl").textContent = t("chooseMode");
+  $("modeCalc").textContent = t("modeCalc");
+  $("modeWord").textContent = t("modeWord");
+  $("modeCalc").classList.toggle("on", mode === "calc");
+  $("modeWord").classList.toggle("on", mode === "word");
+  $("modeWord").disabled = grade === 0;
+  const b = best[bestKey()];
   $("bestLine").textContent = b ? t("best", b) : t("bestNone");
 }
 function startGame(){
@@ -349,15 +562,17 @@ function startGame(){
 function nextQuestion(){
   locked = false;
   lastFeedback = null;
-  current = GEN[grade]();
+  current = (mode === "word" && grade > 0) ? WORDGEN[grade]() : GEN[grade]();
   qIndex++;
   $("hudProgress").textContent = t("progress", qIndex);
   $("progBar").style.width = ((qIndex - 1) / QUESTIONS * 100) + "%";
   $("comboLine").textContent = combo >= 2 ? t("combo", combo) : "";
-  $("qText").textContent = current.text;
+  $("qText").textContent = current.word ? (lang === "en" ? current.textEn : current.textJa) : current.text;
   $("qText").classList.toggle("counting", current.kind === "count");
-  $("qLabel").textContent = current.kind === "count" ? t("countLabel") : "";
+  $("qText").classList.toggle("word", !!current.word);
+  $("qLabel").textContent = current.kind === "count" ? t("countLabel") : current.word ? t("wordLabel") : "";
   $("feedback").textContent = "";
+  $("explain").textContent = "";
   $("choices").innerHTML = "";
   makeChoices(current).forEach(c => {
     const b = document.createElement("button");
@@ -377,22 +592,25 @@ function answer(btn, chosen){
   });
   if (ok) { correctCount++; combo++; lastFeedback = true; $("feedback").textContent = t("correct"); }
   else { combo = 0; lastFeedback = false; btn.classList.add("bad"); $("feedback").textContent = t("wrong", current.answer); }
+  if (current.word) $("explain").textContent = "💡 " + (lang === "en" ? current.explainEn : current.explainJa);
   sound(ok);
-  setTimeout(() => { qIndex >= QUESTIONS ? finish() : nextQuestion(); }, ok ? 550 : 1100);
+  setTimeout(() => { qIndex >= QUESTIONS ? finish() : nextQuestion(); }, current.word ? (ok ? 1400 : 2200) : (ok ? 550 : 1100));
 }
 function finish(){
   clearInterval(timerId);
   const seconds = (Date.now() - startAt) / 1000;
   stars += correctCount;
   save(LS_STARS, stars);
-  const prev = best[grade];
+  const prev = best[bestKey()];
   const isBest = !prev || correctCount > prev.correct || (correctCount === prev.correct && seconds < prev.seconds);
-  if (isBest) { best[grade] = { correct: correctCount, seconds }; save(LS_BEST, best); }
+  if (isBest) { best[bestKey()] = { correct: correctCount, seconds }; save(LS_BEST, best); }
   lastResult = { seconds, isBest };
   renderResult();
   show("s-result");
   if (correctCount === QUESTIONS || isBest) fanfare(correctCount === QUESTIONS); else jingle();
 }
+$("modeCalc").onclick = () => { mode = "calc"; save("calcmaster.mode.v1", mode); renderStart(); };
+$("modeWord").onclick = () => { if (grade === 0) return; mode = "word"; save("calcmaster.mode.v1", mode); renderStart(); };
 $("startBtn").onclick = startGame;
 $("againBtn").onclick = startGame;
 $("backBtn").onclick = () => { renderStart(); show("s-start"); };

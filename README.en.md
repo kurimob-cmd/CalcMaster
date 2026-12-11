@@ -13,8 +13,9 @@ You can switch between Japanese and English with the button at the top right of 
 Just open `index.html` in a browser. If you enable GitHub Pages, you can also open it from a URL (records are saved per browser).
 
 1. Choose a grade (Preschool, Grades 1–6)
-2. Press Start and 10 math questions appear — tap the correct answer out of four choices
-3. Correct answers earn stars, and consecutive correct answers build a combo. Your best score (correct count and time) is kept for each grade
+2. Choose "Calculation" or "Word problems" (Preschool is calculation only)
+3. Press Start and 10 questions appear — tap the correct answer out of four choices. Word problems show the formula after you answer
+4. Correct answers earn stars, and consecutive correct answers build a combo. Your best score (correct count and time) is kept for each grade and mode
 
 ## What's in each grade
 
@@ -27,3 +28,14 @@ Just open `index.html` in a browser. If you enable GitHub Pages, you can also op
 - **Grade 6**: Fraction multiplication and division, addition and subtraction with the same denominator
 
 Sound effects play for correct and incorrect answers (please turn your browser's sound on).
+
+## Word problem mode (Grades 1-6)
+
+Generated word problems with randomized numbers, names, and situations — a fresh set every time.
+
+- **Grade 1**: altogether / left over / difference
+- **Grade 2**: multiplication, length (m/cm) and capacity (L/dL) units
+- **Grade 3**: division, division with remainder, weight (kg/g) and time
+- **Grade 4**: large numbers, rectangle area, rounding, two-digit division
+- **Grade 5**: decimals and fractions, intro to percentages, intro to speed, averages
+- **Grade 6**: ratios, proportion, speed, applied percentages (discounts and increases)

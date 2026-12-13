@@ -11,55 +11,66 @@
 <meta name="twitter:card" content="summary">
 <style>
 :root{
-  --bg:#fff7e8; --surface:#ffffff; --text:#33302a; --muted:#8a8172;
+  --bg:#fff7e8; --surface:#ffffff; --text:#33302a; --muted:#6b5d4f;
   --border:#f0dfbc; --accent:#ff8c42; --accent2:#4dabf7; --good:#51cf66; --bad:#ff6b6b;
+  --accent-strong:#c2410c; --accent2-strong:#1971c2; --good-strong:#1f7a33; --bad-strong:#c92a2a;
+  --on-strong:#ffffff; --focus:#1971c2;
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#221d16; --surface:#322b20; --text:#f5eee1; --muted:#b3a78f; --border:#57492f;
-    --accent:#ffa25e; --accent2:#74c0fc; --good:#69db7c; --bad:#ff8787; }
+  :root{ --bg:#221d16; --surface:#322b20; --text:#f5eee1; --muted:#c9bda6; --border:#57492f;
+    --accent:#ffa25e; --accent2:#74c0fc; --good:#69db7c; --bad:#ff8787;
+    --accent-strong:#ffa25e; --accent2-strong:#74c0fc; --good-strong:#69db7c; --bad-strong:#ff8787;
+    --on-strong:#221d16; --focus:#74c0fc; }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:system-ui,-apple-system,"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--text)}
 .wrap{max-width:520px;margin:0 auto;padding:18px 14px 44px}
 h1{font-size:28px;text-align:center;margin:8px 0 2px}
 .sub{text-align:center;color:var(--muted);font-size:14px}
-.lang-toggle{display:flex;justify-content:flex-end;gap:6px;margin-bottom:2px}
-.lang-btn{padding:6px 14px;font-size:14px;font-weight:700;border:2px solid var(--border);background:var(--surface);color:var(--muted);border-radius:999px;cursor:pointer}
-.lang-btn.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.lang-toggle{display:flex;justify-content:flex-end;gap:8px;margin-bottom:2px}
+.lang-btn{padding:10px 16px;font-size:14px;font-weight:700;border:2px solid var(--border);background:var(--surface);color:var(--muted);border-radius:999px;cursor:pointer}
+.lang-btn.on{border-color:var(--accent-strong);background:var(--accent-strong);color:var(--on-strong)}
 .stars{text-align:center;font-size:19px;margin:10px 0 4px}
 .lbl{font-size:14px;color:var(--muted);margin:16px 0 6px;text-align:center}
 .grades{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .grade{padding:14px 0;font-size:18px;font-weight:700;border:2px solid var(--border);background:var(--surface);color:var(--text);border-radius:14px;cursor:pointer}
-.grade.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.grade.on{border-color:var(--accent-strong);background:var(--accent-strong);color:var(--on-strong)}
 .best{text-align:center;font-size:14px;color:var(--muted);min-height:20px;margin-top:10px}
-.big-btn{display:block;width:100%;margin-top:16px;padding:16px;font-size:21px;font-weight:800;border:none;border-radius:16px;background:var(--accent);color:#fff;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.big-btn{display:block;width:100%;margin-top:16px;padding:16px;font-size:21px;font-weight:800;border:none;border-radius:16px;background:var(--accent-strong);color:var(--on-strong);cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.15)}
 .big-btn:active{transform:translateY(2px);box-shadow:none}
-.big-btn.blue{background:var(--accent2)}
+.big-btn.blue{background:var(--accent2-strong)}
 .big-btn.ghost{background:var(--surface);color:var(--text);border:2px solid var(--border);box-shadow:none}
 .screen{display:none}.screen.on{display:block}
 .hud{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700;margin-bottom:8px}
 .prog{height:12px;border-radius:6px;background:var(--surface);border:1px solid var(--border);overflow:hidden;margin-bottom:14px}
 .prog i{display:block;height:100%;background:var(--accent2);width:0%;transition:width .3s}
-.combo{text-align:center;font-size:16px;font-weight:800;color:var(--accent);min-height:22px}
+.combo{text-align:center;font-size:16px;font-weight:800;color:var(--accent-strong);min-height:22px}
 .q-label{text-align:center;font-size:16px;color:var(--muted);min-height:20px}
 .question{text-align:center;font-size:46px;font-weight:800;letter-spacing:1px;margin:16px 0 20px;font-variant-numeric:tabular-nums}
 .question.counting{font-size:36px;letter-spacing:4px;line-height:1.5}
 .question.word{font-size:23px;font-weight:700;letter-spacing:0;line-height:1.7;text-align:left;background:var(--surface);border:2px solid var(--border);border-radius:16px;padding:16px 18px}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mode{padding:14px 0;font-size:18px;font-weight:700;border:2px solid var(--border);background:var(--surface);color:var(--text);border-radius:14px;cursor:pointer}
-.mode.on{border-color:var(--accent2);background:var(--accent2);color:#fff}
-.mode:disabled{opacity:.4;cursor:default}
-.explain{text-align:center;font-size:18px;font-weight:700;color:var(--accent2);min-height:26px;margin-top:2px}
+.mode.on{border-color:var(--accent2-strong);background:var(--accent2-strong);color:var(--on-strong)}
+.mode:disabled{opacity:.55;cursor:default}
+.explain{text-align:center;font-size:18px;font-weight:700;color:var(--accent2-strong);min-height:26px;margin-top:2px}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .choice{padding:20px 0;font-size:27px;font-weight:800;border:2px solid var(--border);background:var(--surface);color:var(--text);border-radius:16px;cursor:pointer;font-variant-numeric:tabular-nums}
-.choice.good{background:var(--good);border-color:var(--good);color:#fff}
-.choice.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.choice.good{background:var(--good-strong);border-color:var(--good-strong);color:var(--on-strong)}
+.choice.bad{background:var(--bad-strong);border-color:var(--bad-strong);color:var(--on-strong)}
 .choice:disabled{cursor:default;opacity:.92}
 .feedback{text-align:center;font-size:30px;font-weight:800;min-height:40px;margin-top:12px}
 .result-card{background:var(--surface);border:2px solid var(--border);border-radius:18px;padding:22px 16px;text-align:center}
 .result-score{font-size:44px;font-weight:800;margin:6px 0}
 .result-line{font-size:17px;margin:4px 0}
-.newbest{color:var(--accent);font-weight:800;font-size:18px;min-height:24px}
+.newbest{color:var(--accent-strong);font-weight:800;font-size:18px;min-height:24px}
+
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+button,input,select,textarea{min-height:44px}
+:focus-visible{outline:3px solid var(--focus,#1971c2);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
 </style>
 </head>
 <body>
@@ -79,6 +90,7 @@ h1{font-size:28px;text-align:center;margin:8px 0 2px}
       <button class="mode" data-mode="calc" id="modeCalc">🧮 けいさん</button>
       <button class="mode" data-mode="word" id="modeWord">📖 ぶんしょうだい</button>
     </div>
+    <div class="best" id="modeWordHint"></div>
     <div class="best" id="bestLine"></div>
     <button class="big-btn" id="startBtn">▶ スタート（10もん）</button>
   </section>
@@ -91,8 +103,8 @@ h1{font-size:28px;text-align:center;margin:8px 0 2px}
     <div class="q-label" id="qLabel"></div>
     <div class="question" id="qText">3 + 4 = ?</div>
     <div class="choices" id="choices"></div>
-    <div class="feedback" id="feedback"></div>
-    <div class="explain" id="explain"></div>
+    <div class="feedback" id="feedback" aria-live="polite"></div>
+    <div class="explain" id="explain" aria-live="polite"></div>
   </section>
 
   <!-- 結果画面 -->
@@ -431,6 +443,7 @@ const I18N = {
     chooseMode: "もんだいの しゅるい",
     modeCalc: "🧮 けいさん",
     modeWord: "📖 ぶんしょうだい",
+    modeWordDisabled: "ぶんしょうだいは 1ねんせいから あそべるよ",
     wordLabel: "ぶんしょうだい",
     gradeName: g => g + "ねんせい",
     start: "▶ スタート（10もん）",
@@ -457,6 +470,7 @@ const I18N = {
     chooseMode: "Question type",
     modeCalc: "🧮 Calculation",
     modeWord: "📖 Word problems",
+    modeWordDisabled: "Word problems start from Grade 1",
     wordLabel: "Word problem",
     gradeName: g => g === 0 ? "Preschool" : "Grade " + g,
     start: "▶ Start (10 questions)",
@@ -510,7 +524,7 @@ function applyLang(){
   $("startBtn").textContent = t("start");
   $("againBtn").textContent = t("again");
   $("backBtn").textContent = t("back");
-  document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
+  document.querySelectorAll(".lang-btn").forEach(b => { b.classList.toggle("on", b.dataset.lang === lang); b.setAttribute("aria-pressed", String(b.dataset.lang === lang)); });
   renderStart();
   if ($("s-game").classList.contains("on")) refreshGameTexts();
   if ($("s-result").classList.contains("on")) renderResult();
@@ -536,6 +550,7 @@ function renderStart(){
   for (let g = 0; g <= 6; g++) {
     const b = document.createElement("button");
     b.className = "grade" + (g === grade ? " on" : "");
+    b.setAttribute("aria-pressed", String(g === grade));
     b.textContent = t("gradeName", g);
     b.onclick = () => { grade = g; save("calcmaster.grade", g); renderStart(); };
     $("gradeBtns").appendChild(b);
@@ -546,7 +561,11 @@ function renderStart(){
   $("modeWord").textContent = t("modeWord");
   $("modeCalc").classList.toggle("on", mode === "calc");
   $("modeWord").classList.toggle("on", mode === "word");
+  $("modeCalc").setAttribute("aria-pressed", String(mode === "calc"));
+  $("modeWord").setAttribute("aria-pressed", String(mode === "word"));
   $("modeWord").disabled = grade === 0;
+  $("modeWord").title = grade === 0 ? t("modeWordDisabled") : "";
+  $("modeWordHint").textContent = grade === 0 ? t("modeWordDisabled") : "";
   const b = best[bestKey()];
   $("bestLine").textContent = b ? t("best", b) : t("bestNone");
 }

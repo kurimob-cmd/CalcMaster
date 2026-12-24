@@ -67,6 +67,16 @@ h1{font-size:28px;text-align:center;margin:8px 0 2px}
 .result-score{font-size:44px;font-weight:800;margin:6px 0}
 .result-line{font-size:17px;margin:4px 0}
 .newbest{color:var(--accent-strong);font-weight:800;font-size:18px;min-height:24px}
+.rec-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:6px 0;background:var(--bg);box-shadow:0 6px 8px -6px rgba(0,0,0,.25)}
+.rec-top .rec-heading{flex:1;font-size:20px;font-weight:800;text-align:center;margin-right:76px}
+.back-btn{min-width:76px;min-height:44px;padding:10px 12px;font-size:15px;font-weight:800;border:2px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);cursor:pointer}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}
+.pager button{min-width:88px;min-height:44px;padding:10px 12px;font-size:15px;font-weight:800;border:2px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);cursor:pointer}
+.pager button:disabled{opacity:.45;cursor:not-allowed}
+.pager .page-info{font-size:14px;font-weight:700;color:var(--muted);text-align:center}
+.hist{margin-top:10px}
+.hist-row{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface);border:2px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:6px;font-size:15px;white-space:nowrap}
+.hist-empty{text-align:center;color:var(--muted);font-size:15px;padding:18px 0}
 
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 button,input,select,textarea{min-height:44px}
@@ -96,6 +106,7 @@ button,input,select,textarea{min-height:44px}
     <div class="best" id="modeWordHint"></div>
     <div class="best" id="bestLine"></div>
     <button class="big-btn" id="startBtn">▶ スタート（10もん）</button>
+    <button class="big-btn ghost" id="recordsBtn">📊 きろくを みる</button>
   </section>
 
   <!-- ゲーム画面 -->
@@ -108,6 +119,18 @@ button,input,select,textarea{min-height:44px}
     <div class="choices" id="choices"></div>
     <div class="feedback" id="feedback" aria-live="polite"></div>
     <div class="explain" id="explain" aria-live="polite"></div>
+  </section>
+
+  <!-- 記録画面 -->
+  <section class="screen" id="s-records">
+    <div class="rec-top"><button class="back-btn" id="recBackBtn">← もどる</button><div class="rec-heading" id="recTitle">📊 きろく</div></div>
+    <div class="best" id="recSummary"></div>
+    <div class="hist" id="hist"></div>
+    <nav class="pager" id="pager" aria-label="きろくの ページ">
+      <button id="pagePrevBtn">← あたらしい</button>
+      <span class="page-info" id="pageInfo" aria-live="polite"></span>
+      <button id="pageNextBtn">ふるい →</button>
+    </nav>
   </section>
 
   <!-- 結果画面 -->
@@ -128,6 +151,7 @@ button,input,select,textarea{min-height:44px}
 "use strict";
 const LS_STARS = "calcmaster.stars.v1";
 const LS_BEST = "calcmaster.best.v1";
+const LS_HISTORY = "calcmaster.history.v1"; // 成績履歴（スター連携キーとは別）
 const QUESTIONS = 10;
 
 const $ = id => document.getElementById(id);
@@ -464,6 +488,18 @@ const I18N = {
     newBest: "🎉 ベスト こうしん！",
     again: "🔁 もういちど",
     back: "がくねんを かえる",
+    records: "📊 きろくを みる",
+    recTitle: "📊 きろく",
+    recBack: "← もどる",
+    pageNewer: "← あたらしい",
+    pageOlder: "ふるい →",
+    pageInfo: (a, b, n) => a + "〜" + b + " / " + n + " こ",
+    pagerLabel: "きろくの ページ",
+    recEmpty: "まだ きろくが ないよ。あそんでみてね！",
+    recSummary: n => "ぜんぶで " + n + " かい あそんだよ",
+    recGrade: g => g === 0 ? "にゅうがくまえ" : g + "ねん",
+    recMode: m => m === "word" ? "ぶんしょう" : "けいさん",
+    recScore: (c, s) => c + "/" + QUESTIONS + " ・ " + s.toFixed(1) + "びょう",
   },
   en: {
     docTitle: "Calc Master",
@@ -491,6 +527,18 @@ const I18N = {
     newBest: "🎉 New best!",
     again: "🔁 Play again",
     back: "Change grade",
+    records: "📊 View records",
+    recTitle: "📊 Records",
+    recBack: "← Back",
+    pageNewer: "← Newer",
+    pageOlder: "Older →",
+    pageInfo: (a, b, n) => a + "–" + b + " of " + n,
+    pagerLabel: "Records pages",
+    recEmpty: "No records yet — play a game!",
+    recSummary: n => "Played " + n + (n === 1 ? " time" : " times") + " in total",
+    recGrade: g => g === 0 ? "Preschool" : "Grade " + g,
+    recMode: m => m === "word" ? "Word" : "Calc",
+    recScore: (c, s) => c + "/" + QUESTIONS + " ・ " + s.toFixed(1) + " sec",
   },
 };
 let lang = load(LS_LANG, "ja");
@@ -527,10 +575,17 @@ function applyLang(){
   $("startBtn").textContent = t("start");
   $("againBtn").textContent = t("again");
   $("backBtn").textContent = t("back");
+  $("recordsBtn").textContent = t("records");
+  $("recTitle").textContent = t("recTitle");
+  $("recBackBtn").textContent = t("recBack");
+  $("pagePrevBtn").textContent = t("pageNewer");
+  $("pageNextBtn").textContent = t("pageOlder");
+  $("pager").setAttribute("aria-label", t("pagerLabel"));
   document.querySelectorAll(".lang-btn").forEach(b => { b.classList.toggle("on", b.dataset.lang === lang); b.setAttribute("aria-pressed", String(b.dataset.lang === lang)); });
   renderStart();
   if ($("s-game").classList.contains("on")) refreshGameTexts();
   if ($("s-result").classList.contains("on")) renderResult();
+  if ($("s-records").classList.contains("on")) renderRecords();
 }
 function setLang(l){ if (l === lang) return; lang = l; save(LS_LANG, l); applyLang(); }
 
@@ -542,6 +597,8 @@ const bestKey = () => mode === "word" && grade > 0 ? grade + "w" : String(grade)
 let grade = (savedGrade === null || savedGrade === undefined || isNaN(Number(savedGrade))) ? 1 : Number(savedGrade);
 let stars = Number(load(LS_STARS, 0)) || 0;
 let best = load(LS_BEST, {});
+let recHistory = load(LS_HISTORY, []);
+if (!Array.isArray(recHistory)) recHistory = [];
 let current = null, qIndex = 0, correctCount = 0, combo = 0, startAt = 0, timerId = null, locked = false;
 
 function show(id){
@@ -626,11 +683,98 @@ function finish(){
   const prev = best[bestKey()];
   const isBest = !prev || correctCount > prev.correct || (correctCount === prev.correct && seconds < prev.seconds);
   if (isBest) { best[bestKey()] = { correct: correctCount, seconds }; save(LS_BEST, best); }
+  recHistory.push({ at: Date.now(), grade, mode, correct: correctCount, seconds });
+  if (recHistory.length > 500) recHistory = recHistory.slice(-500);
+  save(LS_HISTORY, recHistory);
   lastResult = { seconds, isBest };
   renderResult();
   show("s-result");
   if (correctCount === QUESTIONS || isBest) fanfare(correctCount === QUESTIONS); else jingle();
 }
+// ---------- 記録画面（TimeTrial方式：無スクロールで収まる件数を自動決定） ----------
+let recPage = 0, recPageSize = 0;
+function measureRecPageSize(){
+  const hist = $("hist"), pager = $("pager");
+  const probe = document.createElement("div");
+  probe.className = "hist-row";
+  probe.setAttribute("aria-hidden", "true");
+  probe.style.cssText = "position:absolute;visibility:hidden;left:0;width:" + hist.clientWidth + "px";
+  probe.innerHTML = "<span>12/31 6ねん ぶんしょう</span><span>10/10 ・ 999.9びょう</span>";
+  hist.appendChild(probe);
+  const rowH = probe.offsetHeight;
+  const rowGap = parseFloat(getComputedStyle(probe).marginBottom) || 0;
+  probe.remove();
+  const svhProbe = document.createElement("div");
+  svhProbe.style.cssText = "position:fixed;visibility:hidden;height:100svh;width:0";
+  document.body.appendChild(svhProbe);
+  const viewH = svhProbe.offsetHeight || window.innerHeight;
+  svhProbe.remove();
+  const stickyH = document.querySelector(".rec-top").offsetHeight;
+  hist.style.scrollMarginTop = (stickyH + 8) + "px";
+  let pagerH = pager.offsetHeight;
+  if (!pagerH) {
+    const prevDisplay = pager.style.display;
+    pager.style.display = "flex"; pager.style.visibility = "hidden";
+    pagerH = pager.offsetHeight;
+    pager.style.display = prevDisplay; pager.style.visibility = "";
+  }
+  const pagerStyle = getComputedStyle(pager);
+  const pagerBlock = (parseFloat(pagerStyle.marginTop) || 0) + pagerH + (parseFloat(pagerStyle.marginBottom) || 0);
+  const histTop = hist.getBoundingClientRect().top + window.scrollY;
+  const wrapPadBottom = parseFloat(getComputedStyle(document.querySelector(".wrap")).paddingBottom) || 0;
+  const githubLink = document.querySelector("[data-github-link]");
+  const footerH = githubLink ? githubLink.parentElement.offsetHeight : 0;
+  const avail = viewH - histTop - pagerBlock - wrapPadBottom - footerH - 2;
+  const n = Math.floor(avail / (rowH + rowGap));
+  return Math.min(20, Math.max(1, n));
+}
+function renderRecords(){
+  const rs = recHistory;
+  $("recSummary").textContent = rs.length ? t("recSummary", rs.length) : "";
+  const h = $("hist"); h.innerHTML = "";
+  const prevSize = recPageSize;
+  recPageSize = $("s-records").classList.contains("on") ? measureRecPageSize() : (prevSize || 10);
+  if (prevSize && prevSize !== recPageSize) recPage = Math.floor(recPage * prevSize / recPageSize);
+  const pageCount = Math.max(1, Math.ceil(rs.length / recPageSize));
+  recPage = Math.min(Math.max(0, recPage), pageCount - 1);
+  const pageStart = recPage * recPageSize;
+  const pageRecs = [...rs].reverse().slice(pageStart, pageStart + recPageSize);
+  $("pager").style.display = rs.length > recPageSize ? "flex" : "none";
+  $("pagePrevBtn").disabled = recPage === 0;
+  $("pageNextBtn").disabled = recPage >= pageCount - 1;
+  $("pageInfo").textContent = rs.length ? t("pageInfo", pageStart + 1, pageStart + pageRecs.length, rs.length) : "";
+  if (!rs.length) {
+    const d = document.createElement("div");
+    d.className = "hist-empty"; d.textContent = t("recEmpty");
+    h.appendChild(d);
+    return;
+  }
+  pageRecs.forEach(r => {
+    const row = document.createElement("div");
+    row.className = "hist-row";
+    const d = new Date(r.at);
+    const left = document.createElement("span");
+    left.textContent = (d.getMonth() + 1) + "/" + d.getDate() + " " + t("recGrade", r.grade) + " " + t("recMode", r.mode);
+    const right = document.createElement("span");
+    right.textContent = t("recScore", r.correct, r.seconds);
+    row.append(left, right);
+    h.appendChild(row);
+  });
+}
+$("recordsBtn").onclick = () => { recPage = 0; show("s-records"); window.scrollTo(0, 0); renderRecords(); };
+$("recBackBtn").onclick = () => { renderStart(); show("s-start"); window.scrollTo(0, 0); };
+$("pagePrevBtn").onclick = () => { if (recPage > 0) { recPage--; renderRecords(); window.scrollTo(0, 0); } };
+$("pageNextBtn").onclick = () => { recPage++; renderRecords(); window.scrollTo(0, 0); };
+let lastViewW = window.innerWidth, lastViewH = window.innerHeight, resizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    const w = window.innerWidth, hgt = window.innerHeight;
+    if (w === lastViewW && Math.abs(hgt - lastViewH) < 24) return;
+    lastViewW = w; lastViewH = hgt;
+    if ($("s-records").classList.contains("on")) renderRecords();
+  }, 200);
+});
 $("modeCalc").onclick = () => { mode = "calc"; save("calcmaster.mode.v1", mode); renderStart(); };
 $("modeWord").onclick = () => { if (grade === 0) return; mode = "word"; save("calcmaster.mode.v1", mode); renderStart(); };
 $("startBtn").onclick = startGame;

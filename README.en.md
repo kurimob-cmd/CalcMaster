@@ -16,6 +16,7 @@ Just open `index.html` in a browser. If you enable GitHub Pages, you can also op
 2. Choose "Calculation" or "Word problems" (Preschool is calculation only)
 3. Press Start and 10 questions appear — tap the correct answer out of four choices. Word problems show the formula after you answer
 4. Correct answers earn stars, and consecutive correct answers build a combo. Your best score (correct count and time) is kept for each grade and mode
+5. "📊 View records" shows your past results (date, grade, mode, correct count, time), newest first, paged to fit the screen without scrolling
 
 ## What's in each grade
 
